@@ -42,12 +42,19 @@ inserts degrade performance to O(n), motivating self-balancing strategies later.
 """
 
 import timeit
-from typing import Generic, TypeVar
+from typing import Generic, Protocol, Self, TypeVar
 
-# For BST to work, T must support comparison operators (<, >, ==)
-# We use TypeVar without bounds for simplicity, relying on duck typing
-# In production code, you might use Protocol or ABC for stricter typing
+
+class _SupportsLessThan(Protocol):
+    def __lt__(self, other: Self, /) -> bool: ...
+
+
+class _SupportsGreaterThan(Protocol):
+    def __gt__(self, other: Self, /) -> bool: ...
+
+
 T = TypeVar("T")
+Key = TypeVar("Key", _SupportsLessThan, _SupportsGreaterThan)
 
 
 class BSTNode(Generic[T]):  # noqa: UP046
@@ -65,12 +72,12 @@ class BSTNode(Generic[T]):  # noqa: UP046
     """
 
     def __init__(self, key: T) -> None:
-        self.key = key
+        self.key: T = key
         self.left: BSTNode[T] | None = None
         self.right: BSTNode[T] | None = None
 
 
-class BST(Generic[T]):  # noqa: UP046
+class BST(Generic[Key]):  # noqa: UP046
     """
     A simple Binary Search Tree implementation with insert, search, and delete operations,.
 
@@ -99,9 +106,9 @@ class BST(Generic[T]):  # noqa: UP046
     """
 
     def __init__(self) -> None:
-        self.root: BSTNode[T] | None = None
+        self.root: BSTNode[Key] | None = None
 
-    def insert(self, key: T) -> None:
+    def insert(self, key: Key) -> None:
         """
         Insert a new key into the BST.
 
@@ -110,17 +117,17 @@ class BST(Generic[T]):  # noqa: UP046
         """
         self.root = self._insert_recursive(self.root, key)
 
-    def _insert_recursive(self, node: BSTNode[T] | None, key: T) -> BSTNode[T]:
+    def _insert_recursive(self, node: BSTNode[Key] | None, key: Key) -> BSTNode[Key]:
         if node is None:
-            return BSTNode[T](key)
-        if key < node.key:  # type: ignore[operator]
+            return BSTNode[Key](key)
+        if key < node.key:
             node.left = self._insert_recursive(node.left, key)
-        elif key > node.key:  # type: ignore[operator]
+        elif key > node.key:
             node.right = self._insert_recursive(node.right, key)
         # if key == node.key: skip duplicates (current behavior)
         return node
 
-    def search(self, key: T) -> bool:
+    def search(self, key: Key) -> bool:
         """
         Search for a key in the BST.
 
@@ -134,19 +141,24 @@ class BST(Generic[T]):  # noqa: UP046
         while current is not None:
             if key == current.key:
                 return True
-            current = current.left if key < current.key else current.right  # type: ignore[operator]
+            current = self._search_child(current, key)
         return False
 
-    def delete(self, key: T) -> None:
+    @staticmethod
+    def _search_child(node: BSTNode[Key], key: Key) -> BSTNode[Key] | None:
+        """Select the subtree that can contain an unequal key."""
+        return node.left if key < node.key else node.right
+
+    def delete(self, key: Key) -> None:
         """Delete a key from the BST if it exists."""
         self.root = self._delete_recursive(self.root, key)
 
-    def _delete_recursive(self, node: BSTNode[T] | None, key: T) -> BSTNode[T] | None:
+    def _delete_recursive(self, node: BSTNode[Key] | None, key: Key) -> BSTNode[Key] | None:
         if node is None:
             return None  # key not found
-        if key < node.key:  # type: ignore[operator]
+        if key < node.key:
             node.left = self._delete_recursive(node.left, key)
-        elif key > node.key:  # type: ignore[operator]
+        elif key > node.key:
             node.right = self._delete_recursive(node.right, key)
         # key == node.key: remove this node
         elif node.left is None and node.right is None:
@@ -162,44 +174,44 @@ class BST(Generic[T]):  # noqa: UP046
             node.right = self._delete_recursive(node.right, successor.key)
         return node
 
-    def _find_min(self, node: BSTNode[T]) -> BSTNode[T]:
+    def _find_min(self, node: BSTNode[Key]) -> BSTNode[Key]:
         current = node
         while current.left is not None:
             current = current.left
         return current
 
-    def in_order(self) -> list[T]:
+    def in_order(self) -> list[Key]:
         """Return a list of keys from an in-order traversal (left, root, right)."""
-        result: list[T] = []
+        result: list[Key] = []
         self._in_order_recursive(self.root, result)
         return result
 
-    def _in_order_recursive(self, node: BSTNode[T] | None, result: list[T]) -> None:
+    def _in_order_recursive(self, node: BSTNode[Key] | None, result: list[Key]) -> None:
         if node is not None:
             self._in_order_recursive(node.left, result)
             result.append(node.key)
             self._in_order_recursive(node.right, result)
 
-    def pre_order(self) -> list[T]:
+    def pre_order(self) -> list[Key]:
         """Return a list of keys from a pre-order traversal (root, left, right)."""
-        result: list[T] = []
+        result: list[Key] = []
 
         self._pre_order_recursive(self.root, result)
         return result
 
-    def _pre_order_recursive(self, node: BSTNode[T] | None, result: list[T]) -> None:
+    def _pre_order_recursive(self, node: BSTNode[Key] | None, result: list[Key]) -> None:
         if node is not None:
             result.append(node.key)
             self._pre_order_recursive(node.left, result)
             self._pre_order_recursive(node.right, result)
 
-    def post_order(self) -> list[T]:
+    def post_order(self) -> list[Key]:
         """Return a list of keys from a post-order traversal (left, right, root)."""
-        result: list[T] = []
+        result: list[Key] = []
         self._post_order_recursive(self.root, result)
         return result
 
-    def _post_order_recursive(self, node: BSTNode[T] | None, result: list[T]) -> None:
+    def _post_order_recursive(self, node: BSTNode[Key] | None, result: list[Key]) -> None:
         if node is not None:
             self._post_order_recursive(node.left, result)
             self._post_order_recursive(node.right, result)
