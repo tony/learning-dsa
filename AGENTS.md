@@ -16,7 +16,7 @@ was asked for.
 | `notes/progression-ds.md`, `notes/progression-algo.md` | Planned curricula (roadmaps); not every numbered chapter is implemented yet |
 | `notes/progression-algo-binary-search-trees.md` | Roadmap for `src/algorithms/bst/` |
 | `notes/lesson_template.py` | Starting skeleton for a new lesson |
-| `pyproject.toml` | Dependencies, ruff/mypy config, pytest's `[tool.pytest]` doctest config |
+| `pyproject.toml` | Dependencies, Ruff/ty config, pytest's `[tool.pytest]` doctest config |
 
 ## Which policy applies
 

@@ -24,13 +24,11 @@ Doctests
 - Keep sleeps minimal and rely on ellipses for variable concurrency output.
 - Ensure `pytest --doctest-modules` or `python -m doctest -v thisfile.py` passes.
 
-Type Hints & Mypy
-----------------
-- **All annotations** must be **mypy strict compliant**
-  (e.g., `mypy --strict thisfile.py`)
-- Add type hints to core functions (e.g. `async def demonstrate_concept() -> str:`).
+Type hints
+----------
+- Annotate function parameters and returns. Check the lesson from the project root
+  with `uv run ty check --error-on-warning .` and `uv run ruff check .`.
 - For tasks or advanced structures, use `Awaitable`, `Callable`, etc.
-- Optionally consider running `mypy --strict thisfile.py` if you want static analysis.
 
 Execution
 ---------

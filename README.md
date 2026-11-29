@@ -105,7 +105,7 @@ $ uv run pytest src/algorithms/002_linear_search.py
 Type-check:
 
 ```console
-$ uv run mypy .
+$ uv run ty check --error-on-warning .
 ```
 
 Lint:
