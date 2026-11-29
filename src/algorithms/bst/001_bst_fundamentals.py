@@ -41,20 +41,22 @@ In an SRAS pipeline or data system, a simple BST may suffice for moderate, rando
 inserts degrade performance to O(n), motivating self-balancing strategies later.
 """
 
+import operator
 import timeit
 from typing import Generic, Protocol, Self, TypeVar
 
 
+# Python truth-tests each rich comparison result in the tree branches.
 class _SupportsLessThan(Protocol):
-    def __lt__(self, other: Self, /) -> bool: ...
+    def __lt__(self, other: Self, /) -> object: ...
 
 
 class _SupportsGreaterThan(Protocol):
-    def __gt__(self, other: Self, /) -> bool: ...
+    def __gt__(self, other: Self, /) -> object: ...
 
 
 T = TypeVar("T")
-Key = TypeVar("Key", _SupportsLessThan, _SupportsGreaterThan)
+Key = TypeVar("Key", bound=_SupportsLessThan | _SupportsGreaterThan)
 
 
 class BSTNode(Generic[T]):  # noqa: UP046
@@ -120,9 +122,9 @@ class BST(Generic[Key]):  # noqa: UP046
     def _insert_recursive(self, node: BSTNode[Key] | None, key: Key) -> BSTNode[Key]:
         if node is None:
             return BSTNode[Key](key)
-        if key < node.key:
+        if operator.lt(key, node.key):
             node.left = self._insert_recursive(node.left, key)
-        elif key > node.key:
+        elif operator.gt(key, node.key):
             node.right = self._insert_recursive(node.right, key)
         # if key == node.key: skip duplicates (current behavior)
         return node
@@ -147,7 +149,7 @@ class BST(Generic[Key]):  # noqa: UP046
     @staticmethod
     def _search_child(node: BSTNode[Key], key: Key) -> BSTNode[Key] | None:
         """Select the subtree that can contain an unequal key."""
-        return node.left if key < node.key else node.right
+        return node.left if operator.lt(key, node.key) else node.right
 
     def delete(self, key: Key) -> None:
         """Delete a key from the BST if it exists."""
@@ -156,9 +158,9 @@ class BST(Generic[Key]):  # noqa: UP046
     def _delete_recursive(self, node: BSTNode[Key] | None, key: Key) -> BSTNode[Key] | None:
         if node is None:
             return None  # key not found
-        if key < node.key:
+        if operator.lt(key, node.key):
             node.left = self._delete_recursive(node.left, key)
-        elif key > node.key:
+        elif operator.gt(key, node.key):
             node.right = self._delete_recursive(node.right, key)
         # key == node.key: remove this node
         elif node.left is None and node.right is None:
